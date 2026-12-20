@@ -1,0 +1,84 @@
+# Builds an unsigned Stardive.ipa on GitHub's macOS runners, so no Mac is needed.
+# Sign and install it on the iPhone with SideStore or Sideloadly (free Apple ID).
+#
+# Free: public repositories get macOS minutes at no cost. On a private repository the free
+# plan's minutes run out instead of billing you, unless you have added a payment method.
+name: Build IPA
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**", "tools/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: write # to publish the IPA on the "latest-build" release
+
+concurrency:
+  group: build-ipa
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select the newest Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          XCODE=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
+          echo "Using $XCODE"
+          sudo xcode-select -s "$XCODE/Contents/Developer"
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i iphoneos
+
+      - name: Test the core packages
+        run: |
+          for package in StardiveProtocol ActionModels AgentLoop RunnerClient SonioxSpeech; do
+            echo "::group::$package"
+            (cd "Core/$package" && swift test)
+            echo "::endgroup::"
+          done
+
+      - name: Generate the Xcode project
+        run: |
+          brew install xcodegen
+          printf 'DEVELOPMENT_TEAM =\nSTARDIVE_BUNDLE_PREFIX = com.local\n' > Config/Local.xcconfig
+          xcodegen generate
+
+      - name: Build without signing
+        run: |
+          set -o pipefail
+          xcodebuild -project Stardive.xcodeproj -scheme Stardive -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build | tee build.log | grep -E '(error|warning: .*Local|BUILD)' || true
+          test -d build/Build/Products/Release-iphoneos/Stardive.app || { grep -E 'error:' build.log | sort -u | head -40; exit 1; }
+
+      - name: Package Stardive.ipa
+        run: |
+          mkdir -p Payload
+          cp -R build/Build/Products/Release-iphoneos/Stardive.app Payload/
+          ls Payload/Stardive.app/PlugIns
+          zip -qry Stardive.ipa Payload
+          shasum -a 256 Stardive.ipa | tee SHA256SUMS
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Stardive-ipa
+          path: |
+            Stardive.ipa
+            SHA256SUMS
+          retention-days: 30
+
+      - name: Publish on the latest-build release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest-build --yes --cleanup-tag || true
+          gh release create latest-build Stardive.ipa SHA256SUMS --prerelease \
+            --title "Latest build ($(git rev-parse --short HEAD))" \
+            --notes "Unsigned build of $(git rev-parse --short HEAD). Sign it with SideStore or Sideloadly. The runner IPA comes from the upstream release: https://github.com/DanielOu1208/stardive/releases/latest"

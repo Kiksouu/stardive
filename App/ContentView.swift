@@ -101,6 +101,7 @@ struct ModelPickers: View {
     @State private var showingActions = false
 
     private var actionTitle: String {
+        if session.localModel.enabled { return session.localModel.title }
         switch session.actionChoice {
         case .automatic: "Automatic"
         case .model(let id): session.actionCatalog.model(id).name

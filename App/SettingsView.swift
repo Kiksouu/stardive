@@ -18,6 +18,16 @@ struct SettingsView: View {
                     Label("Keys are stored in this iPhone’s Keychain.", systemImage: "lock.fill")
                 }
 
+                Section {
+                    LocalModelRow()
+                } header: {
+                    Text("Local AI")
+                } footer: {
+                    Text(session.localModel.enabled
+                         ? "Actions run on your computer. The Actions choice below is used only as the OpenRouter fallback."
+                         : "Free and private: use a model on your own computer through Ollama and Tailscale.")
+                }
+
                 Section("Models") {
                     ModelPickers()
                         .listRowInsets(EdgeInsets())

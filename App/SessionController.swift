@@ -16,12 +16,14 @@ final class SessionController: ObservableObject {
         case microphoneDenied
         case noModelKey
         case missingKey(String)
+        case localNotConfigured
 
         var description: String {
             switch self {
             case .microphoneDenied: "Microphone access was denied."
-            case .noModelKey: "Add an OpenRouter API key in Settings to start."
+            case .noModelKey: "Turn on Local AI or add an OpenRouter API key in Settings to start."
             case .missingKey(let provider): "Missing \(provider) API key. Add it in Settings or choose another model."
+            case .localNotConfigured: "Enter your computer’s address and a model under Settings → Local AI, or turn Local AI off."
             }
         }
     }
@@ -29,6 +31,7 @@ final class SessionController: ObservableObject {
     static let shared = SessionController()
 
     let actionCatalog = ActionCatalog()
+    let localModel = LocalModel()
     @Published var actionChoice = ActionChoice(rawValue: UserDefaults.standard.string(forKey: "actionModel") ?? "") ?? .automatic {
         didSet { UserDefaults.standard.set(actionChoice.rawValue, forKey: "actionModel") }
     }
@@ -231,7 +234,15 @@ final class SessionController: ObservableObject {
         }
         let primary: (any ActionModel)?
         let secondary: (any ActionModel)?
-        if let openRouter = SecretStore.get(.openrouter) {
+        if localModel.enabled {
+            guard let local = localModel.actionModel() else { throw Failure.localNotConfigured }
+            primary = RetryingActionModel(logged(local))
+            if localModel.cloudFallback, let openRouter = SecretStore.get(.openrouter) {
+                secondary = logged(actionCatalog.actionModels(for: actionChoice, apiKey: openRouter).primary)
+            } else {
+                secondary = nil
+            }
+        } else if let openRouter = SecretStore.get(.openrouter) {
             let models = actionCatalog.actionModels(for: actionChoice, apiKey: openRouter)
             primary = RetryingActionModel(logged(models.primary))
             secondary = models.fallback.map(logged)

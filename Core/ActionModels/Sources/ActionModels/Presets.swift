@@ -116,6 +116,41 @@ extension ChatCompletionsActionModel {
         return ChatCompletionsActionModel(config)
     }
 
+    /// A model served by the user's own computer through an OpenAI-compatible endpoint, such as
+    /// Ollama (`http://<computer>:11434/v1/chat/completions`), LM Studio or llama.cpp's server.
+    /// No key is needed; the bearer token is a placeholder those servers ignore. The timeout is
+    /// generous because the first request after a while loads the model into memory.
+    public static func local(endpoint: URL, model: String, timeout: TimeInterval = 60) -> ChatCompletionsActionModel {
+        ChatCompletionsActionModel(Configuration(
+            endpoint: endpoint,
+            apiKey: "local",
+            model: model,
+            name: "local: \(model)",
+            extraBody: ["max_tokens": 1000, "temperature": 0],
+            timeout: timeout
+        ))
+    }
+
+    /// The chat-completions URL for a server address typed by the user: `http://pc:11434`,
+    /// `http://pc:11434/v1` and the full URL all give `http://pc:11434/v1/chat/completions`.
+    /// A bare host gets `http://`. Nil when the text is not an http(s) address.
+    public static func localEndpoint(from text: String) -> URL? {
+        var value = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !value.isEmpty else { return nil }
+        if !value.contains("://") { value = "http://" + value }
+        while value.hasSuffix("/") { value.removeLast() }
+        if value.hasSuffix("/chat/completions") {
+            // Already complete.
+        } else if value.hasSuffix("/v1") {
+            value += "/chat/completions"
+        } else {
+            value += "/v1/chat/completions"
+        }
+        guard let url = URL(string: value), let scheme = url.scheme?.lowercased(),
+              scheme == "http" || scheme == "https", url.host?.isEmpty == false else { return nil }
+        return url
+    }
+
     /// openai/gpt-6.1-terra on GMI Cloud: accurate, but takes about 3 to 5 seconds. Used only
     /// when there is no OpenRouter key.
     public static func terra(apiKey: String) -> ChatCompletionsActionModel {
