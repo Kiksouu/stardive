@@ -55,14 +55,21 @@ jobs:
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             build | tee build.log | grep -E '(error|warning: .*Local|BUILD)' || true
-          test -d build/Build/Products/Release-iphoneos/Stardive.app || { grep -E 'error:' build.log | sort -u | head -40; exit 1; }
+          grep -q 'BUILD SUCCEEDED' build.log || { grep -E 'error:' build.log | sort -u | head -40; exit 1; }
 
       - name: Package Stardive.ipa
         run: |
           mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/Stardive.app Payload/
+          # The product can be a symlink into the intermediates: copy what it points to.
+          APP=$(cd build/Build/Products/Release-iphoneos/Stardive.app && pwd -P)
+          ditto "$APP" Payload/Stardive.app
+          test -f Payload/Stardive.app/Info.plist
+          test -f Payload/Stardive.app/Stardive
           ls Payload/Stardive.app/PlugIns
-          zip -qry Stardive.ipa Payload
+          ditto -c -k --sequesterRsrc --keepParent Payload Stardive.ipa
+          SIZE=$(stat -f%z Stardive.ipa)
+          echo "Stardive.ipa: $SIZE bytes"
+          [ "$SIZE" -gt 1000000 ] || { echo "::error::Stardive.ipa is only $SIZE bytes"; unzip -l Stardive.ipa; exit 1; }
           shasum -a 256 Stardive.ipa | tee SHA256SUMS
 
       - uses: actions/upload-artifact@v4

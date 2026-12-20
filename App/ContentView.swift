@@ -103,8 +103,8 @@ struct ModelPickers: View {
     private var actionTitle: String {
         if session.localModel.enabled { return session.localModel.title }
         switch session.actionChoice {
-        case .automatic: "Automatic"
-        case .model(let id): session.actionCatalog.model(id).name
+        case .automatic: return "Automatic"
+        case .model(let id): return session.actionCatalog.model(id).name
         }
     }
 
