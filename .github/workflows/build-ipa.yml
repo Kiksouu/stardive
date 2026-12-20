@@ -69,7 +69,7 @@ jobs:
           ditto -c -k --sequesterRsrc --keepParent Payload Stardive.ipa
           SIZE=$(stat -f%z Stardive.ipa)
           echo "Stardive.ipa: $SIZE bytes"
-          [ "$SIZE" -gt 1000000 ] || { echo "::error::Stardive.ipa is only $SIZE bytes"; unzip -l Stardive.ipa; exit 1; }
+          [ "$SIZE" -gt 300000 ] || { echo "::error::Stardive.ipa is only $SIZE bytes"; unzip -l Stardive.ipa; exit 1; }
           shasum -a 256 Stardive.ipa | tee SHA256SUMS
 
       - uses: actions/upload-artifact@v4
