@@ -48,6 +48,9 @@ public enum ActionPrompt {
         - type needs a focused field: tap the field first unless the keyboard is up.
         - Right before an action that sends, posts, pays, buys or deletes, emit confirm "<what it will do>".
         - Answer questions with say, from what is on the screen.
+        - The instruction may be in French or another language: act on it the same way, and \
+        write say, confirm and done text in the language of the instruction. Keep the action \
+        words themselves (tap, type, open...) in English.
         - An instruction marked unfinished is cut off mid-sentence: the user is still speaking, \
         and you will be asked again as they say more. Emit only the steps that are already \
         certain whatever they say next, such as opening the app they named, then stop. If \

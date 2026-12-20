@@ -42,7 +42,7 @@ final class LocalModel {
 
     var isReady: Bool { enabled && endpoint != nil && !model.trimmingCharacters(in: .whitespaces).isEmpty }
 
-    var title: String { "Local · \(model.isEmpty ? "no model" : model)" }
+    var title: String { "Local · \(model.isEmpty ? tr("no model") : model)" }
 
     func actionModel() -> ChatCompletionsActionModel? {
         guard isReady, let endpoint else { return nil }
@@ -54,7 +54,7 @@ final class LocalModel {
         guard !checking else { return }
         guard let endpoint else {
             checkSucceeded = false
-            checkMessage = "Enter an address such as http://my-pc.tail1234.ts.net:8434"
+            checkMessage = tr("Enter an address such as http://my-pc.tail1234.ts.net:8434")
             return
         }
         checking = true
@@ -69,18 +69,18 @@ final class LocalModel {
                   let json = try JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let rows = json["data"] as? [[String: Any]] else {
                 checkSucceeded = false
-                checkMessage = "The computer answered, but not like an OpenAI-compatible server."
+                checkMessage = tr("The computer answered, but not like an OpenAI-compatible server.")
                 return
             }
             available = rows.compactMap { $0["id"] as? String }.sorted()
             if model.isEmpty, let first = available.first { model = first }
             checkSucceeded = true
             checkMessage = available.isEmpty
-                ? "Connected, but the server has no models. Pull one first, e.g. ollama pull qwen3-vl:8b-instruct"
-                : "Connected. \(available.count) model\(available.count == 1 ? "" : "s") found."
+                ? tr("Connected, but the server has no models. Pull one first, e.g. ollama pull qwen3-vl:8b-instruct")
+                : String(format: tr("Connected. %ld model(s) found."), available.count)
         } catch {
             checkSucceeded = false
-            checkMessage = "Couldn’t reach the computer. Check that it is on, that Ollama runs, and that Tailscale is connected on both devices."
+            checkMessage = tr("Couldn’t reach the computer. Check that it is on, that Ollama runs, and that Tailscale is connected on both devices.")
         }
     }
 }

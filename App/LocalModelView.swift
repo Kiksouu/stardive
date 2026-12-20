@@ -17,13 +17,13 @@ struct LocalModelRow: View {
                     .background(Color.teal, in: .rect(cornerRadius: 9))
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Local AI")
-                    Text(local.enabled ? local.title : "Run actions on your own computer")
+                    Text(local.enabled ? local.title : tr("Run actions on your own computer"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
                 }
                 Spacer()
-                Text(local.enabled ? "On" : "Off").foregroundStyle(local.enabled ? .green : .secondary)
+                Text(local.enabled ? tr("On") : tr("Off")).foregroundStyle(local.enabled ? .green : .secondary)
             }
             .padding(.vertical, 5)
         }
@@ -99,9 +99,9 @@ private struct LocalModelEditor: View {
                 Toggle("Use OpenRouter if the computer fails", isOn: $local.cloudFallback)
                     .disabled(SecretStore.get(.openrouter) == nil)
             } footer: {
-                Text(SecretStore.get(.openrouter) == nil
+                Text(tr(SecretStore.get(.openrouter) == nil
                      ? "Needs an OpenRouter key. Without one, a failed request stops the task."
-                     : "When on, a screenshot can go to OpenRouter after a failure on the computer.")
+                     : "When on, a screenshot can go to OpenRouter after a failure on the computer."))
             }
         }
         .disabled(!session.canConfigure)

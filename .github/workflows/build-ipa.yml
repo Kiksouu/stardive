@@ -34,6 +34,11 @@ jobs:
           xcodebuild -version
           xcodebuild -showsdks | grep -i iphoneos
 
+      - name: Check the French translation
+        run: |
+          python3 tools/localize_fr.py
+          git diff --exit-code -- App/fr.lproj Widgets/fr.lproj
+
       - name: Test the core packages
         run: |
           for package in StardiveProtocol ActionModels AgentLoop RunnerClient SonioxSpeech; do

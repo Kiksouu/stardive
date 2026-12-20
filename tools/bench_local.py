@@ -45,6 +45,7 @@ Rules:
 - type needs a focused field: tap the field first unless the keyboard is up.
 - Right before an action that sends, posts, pays, buys or deletes, emit confirm "<what it will do>".
 - Answer questions with say, from what is on the screen.
+- The instruction may be in French or another language: act on it the same way, and write say, confirm and done text in the language of the instruction. Keep the action words themselves (tap, type, open...) in English.
 - An instruction marked unfinished is cut off mid-sentence: the user is still speaking, and you will be asked again as they say more. Emit only the steps that are already certain whatever they say next, such as opening the app they named, then stop. If nothing is certain yet, reply with just: wait
 - When the instruction is complete, or your actions will complete it, end with done.
 - Steps already taken were performed on earlier screens. Their numbers refer to those screens, not this one; the name in brackets is what was tapped. For a tap, ok means the touch was sent, not that it worked. Check the current screen before continuing. If the expected result is missing, try a different control or explain the problem. Never repeat a send, post, payment or deletion to check whether it worked."""
@@ -148,6 +149,23 @@ CASES = [
      lambda L, E: any(t.startswith("bluetooth") for t in taps(L, E))),
     ("settings", "Turn on airplane mode", False,
      lambda L, E: "airplane mode" in taps(L, E)),
+    # The same in French, as spoken to an iPhone set to French.
+    ("calculator", "Ouvre les réglages", False,
+     lambda L, E: any(re.match(r'^open "(settings|réglages)"$', l, re.I) for l in L)),
+    ("calculator", "Ouvre Plans et cherche", True,
+     lambda L, E: any(re.match(r'^open "(plans|maps)"$', l, re.I) for l in L) and not any(l.startswith("done") for l in L)),
+    ("clock", "Ajoute une nouvelle alarme", False,
+     lambda L, E: taps(L, E)[:1] == ["add"]),
+    ("clock", "Va dans les minuteurs", False,
+     lambda L, E: "timers" in taps(L, E)),
+    ("clock", "Désactive l'alarme de 10h15", False,
+     lambda L, E: any(l == "tap 19" for l in L)),
+    ("settings", "Active le mode avion", False,
+     lambda L, E: "airplane mode" in taps(L, E)),
+    ("settings", "Ouvre les réglages Bluetooth", False,
+     lambda L, E: any(t.startswith("bluetooth") for t in taps(L, E))),
+    ("settings", "Combien de réglages vois-tu ?", False,
+     lambda L, E: any(l.startswith("say") for l in L) and not any(w in " ".join(L).lower() for w in (" i see", " there are", " settings visible"))),
 ]
 
 

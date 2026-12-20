@@ -33,7 +33,7 @@ struct StardiveLiveActivity: Widget {
                     SessionButton(state: context.state)
                 }
                 DynamicIslandExpandedRegion(.bottom) {
-                    Text(context.state.heard.isEmpty ? "Say what you want done." : context.state.heard)
+                    Text(context.state.heard.isEmpty ? String(localized: "Say what you want done.") : context.state.heard)
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .lineLimit(2)

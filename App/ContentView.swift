@@ -21,7 +21,7 @@ struct ContentView: View {
                             .disabled(!session.canConfigure)
                             .padding(.trailing, 20)
                     }
-                Text(session.isRunning || session.isStarting ? session.label : "Tap Talk, then leave the app and speak.")
+                Text(session.isRunning || session.isStarting ? session.label : tr("Tap Talk, then leave the app and speak."))
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -65,7 +65,7 @@ struct ContentView: View {
                     if session.isRunning || session.isStarting { await session.stop() } else { await session.start() }
                 }
             } label: {
-                Label(buttonTitle, systemImage: session.isRunning || session.isStarting ? "stop.fill" : "waveform")
+                Label(tr(buttonTitle), systemImage: session.isRunning || session.isStarting ? "stop.fill" : "waveform")
                     .font(.title3.weight(.semibold))
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 16)
@@ -118,7 +118,7 @@ struct ModelPickers: View {
                         Label("Actions", systemImage: "hand.tap")
                             .foregroundStyle(.primary)
                         Spacer()
-                        Text(actionTitle)
+                        Text(tr(actionTitle))
                             .lineLimit(2)
                             .multilineTextAlignment(.trailing)
                             .foregroundStyle(.tint)
@@ -142,7 +142,7 @@ struct ModelPickers: View {
                 LabeledContent {
                     Picker("Voice input", selection: $session.voiceChoice) {
                         ForEach([VoiceChoice.automatic, .soniox, .apple], id: \.self) { choice in
-                            Text(choice.title).tag(choice)
+                            Text(tr(choice.title)).tag(choice)
                         }
                         Section("OpenRouter · Live (alpha)") {
                             options(live: true)
@@ -164,7 +164,7 @@ struct ModelPickers: View {
             .padding(.trailing, 8)
             .background(.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16))
 
-            Text(hint)
+            Text(tr(hint))
                 .font(.footnote)
                 .foregroundStyle(.secondary)
                 .padding(.horizontal, 8)
@@ -174,7 +174,7 @@ struct ModelPickers: View {
     private func options(live: Bool) -> some View {
         ForEach(OpenRouterSpeechRecognizer.Model.allCases.filter { $0.isLive == live }, id: \.self) { model in
             let choice = VoiceChoice.openRouter(model)
-            Text(choice.title).tag(choice)
+            Text(tr(choice.title)).tag(choice)
         }
     }
 

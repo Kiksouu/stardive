@@ -23,9 +23,21 @@ struct SettingsView: View {
                 } header: {
                     Text("Local AI")
                 } footer: {
-                    Text(session.localModel.enabled
+                    Text(tr(session.localModel.enabled
                          ? "Actions run on your computer. The Actions choice below is used only as the OpenRouter fallback."
-                         : "Free and private: use a model on your own computer through Ollama and Tailscale.")
+                         : "Free and private: use a model on your own computer through Ollama and Tailscale."))
+                }
+
+                Section {
+                    Picker("Voice language", selection: $session.speechLanguage) {
+                        ForEach(SpeechLanguage.allCases) { Text($0.title).tag($0) }
+                    }
+                    .accessibilityIdentifier("speech-language")
+                    .onChange(of: session.speechLanguage) { session.settingsDidChange() }
+                } header: {
+                    Text("Language")
+                } footer: {
+                    Text("Stardive listens in this language. The app’s text follows the iPhone’s language.")
                 }
 
                 Section("Models") {
@@ -54,9 +66,9 @@ struct SettingsView: View {
                 } header: {
                     Text("Safety")
                 } footer: {
-                    Text(session.skipActionCountdowns
+                    Text(tr(session.skipActionCountdowns
                          ? "Actions run without a countdown. Turn this off to restore the time to cancel."
-                         : "By default, Stardive gives you three seconds to cancel actions it identifies as risky.")
+                         : "By default, Stardive gives you three seconds to cancel actions it identifies as risky."))
                 }
 
                 Section("Diagnostics") {
@@ -118,7 +130,7 @@ private struct ProviderRow: View {
                     .background(provider == .openRouter ? Color.blue : Color.indigo, in: .rect(cornerRadius: 9))
                 VStack(alignment: .leading, spacing: 3) {
                     Text(provider.rawValue)
-                    Text(provider == .openRouter ? "Actions and voice input" : "Optional live transcription")
+                    Text(tr(provider == .openRouter ? "Actions and voice input" : "Optional live transcription"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -158,7 +170,7 @@ private struct KeyEditor: View {
                 if editing {
                     HStack {
                         Image(systemName: "key.fill").foregroundStyle(.secondary)
-                        SecureField(replacing ? "New API key" : "Paste API key", text: $draft)
+                        SecureField(tr(replacing ? "New API key" : "Paste API key"), text: $draft)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .privacySensitive()
@@ -168,7 +180,7 @@ private struct KeyEditor: View {
                     if !draft.isEmpty && input == nil {
                         Text("Enter a single key without spaces.").foregroundStyle(.red)
                     }
-                    Button(replacing ? "Save Replacement" : "Save Key", action: save)
+                    Button(tr(replacing ? "Save Replacement" : "Save Key"), action: save)
                         .disabled(input == nil || result == .rejected)
                         .accessibilityIdentifier("save-key")
                     if replacing {
@@ -188,9 +200,9 @@ private struct KeyEditor: View {
                 if replacing {
                     Text("The saved key stays in use until you save its replacement.")
                 } else {
-                    Text(provider == .openRouter
+                    Text(tr(provider == .openRouter
                          ? "OpenRouter powers actions and can also transcribe your voice."
-                         : "Soniox transcribes as you speak. Without a key, Automatic uses Apple Speech.")
+                         : "Soniox transcribes as you speak. Without a key, Automatic uses Apple Speech."))
                 }
             }
 
@@ -208,7 +220,7 @@ private struct KeyEditor: View {
                 .disabled(editing && input == nil)
                 .accessibilityIdentifier("test-key")
                 if let result {
-                    Label(result.message, systemImage: result == .accepted ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                    Label(tr(result.message), systemImage: result == .accepted ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
                         .foregroundStyle(result == .accepted ? Color.green : Color.orange)
                         .font(.subheadline)
                 }
@@ -231,7 +243,7 @@ private struct KeyEditor: View {
         .task(id: testing) {
             guard testing else { return }
             guard let key = editing ? input : SecretStore.get(provider.account) else {
-                storageError = "Couldn’t read the key. Reopen Settings and try again."
+                storageError = tr("Couldn’t read the key. Reopen Settings and try again.")
                 testing = false
                 return
             }
@@ -244,7 +256,7 @@ private struct KeyEditor: View {
             Button("Remove", role: .destructive) {
                 guard session.canConfigure else { return }
                 guard SecretStore.remove(provider.account) else {
-                    storageError = "Couldn’t remove the key. Try again."
+                    storageError = tr("Couldn’t remove the key. Try again.")
                     return
                 }
                 saved = false
@@ -265,7 +277,7 @@ private struct KeyEditor: View {
     private func save() {
         guard session.canConfigure, let input else { return }
         guard SecretStore.set(input, for: provider.account) else {
-            storageError = "Couldn’t save the key. Try again."
+            storageError = tr("Couldn’t save the key. Try again.")
             return
         }
         saved = true

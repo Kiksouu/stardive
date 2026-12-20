@@ -20,10 +20,10 @@ final class SessionController: ObservableObject {
 
         var description: String {
             switch self {
-            case .microphoneDenied: "Microphone access was denied."
-            case .noModelKey: "Turn on Local AI or add an OpenRouter API key in Settings to start."
-            case .missingKey(let provider): "Missing \(provider) API key. Add it in Settings or choose another model."
-            case .localNotConfigured: "Enter your computer’s address and a model under Settings → Local AI, or turn Local AI off."
+            case .microphoneDenied: tr("Microphone access was denied.")
+            case .noModelKey: tr("Turn on Local AI or add an OpenRouter API key in Settings to start.")
+            case .missingKey(let provider): String(format: tr("Missing %@ API key. Add it in Settings or choose another model."), provider)
+            case .localNotConfigured: tr("Enter your computer’s address and a model under Settings → Local AI, or turn Local AI off.")
             }
         }
     }
@@ -37,6 +37,9 @@ final class SessionController: ObservableObject {
     }
     @Published var voiceChoice = VoiceChoice(rawValue: UserDefaults.standard.string(forKey: "voiceModel") ?? "") ?? .automatic {
         didSet { UserDefaults.standard.set(voiceChoice.rawValue, forKey: "voiceModel") }
+    }
+    @Published var speechLanguage = SpeechLanguage(rawValue: UserDefaults.standard.string(forKey: "speechLanguage") ?? "") ?? .deviceDefault {
+        didSet { UserDefaults.standard.set(speechLanguage.rawValue, forKey: "speechLanguage") }
     }
     @Published var skipActionCountdowns = UserDefaults.standard.bool(forKey: "skipActionCountdowns") {
         didSet { UserDefaults.standard.set(skipActionCountdowns, forKey: "skipActionCountdowns") }
@@ -283,7 +286,7 @@ final class SessionController: ObservableObject {
         switch voiceChoice {
         case .automatic, .soniox:
             if let key = SecretStore.get(.soniox) {
-                recognizer = SonioxSpeechRecognizer(apiKey: key)
+                recognizer = SonioxSpeechRecognizer(apiKey: key, languageHints: [speechLanguage.code])
                 speechName = "soniox"
             } else if voiceChoice == .soniox {
                 throw Failure.missingKey("Soniox")
@@ -303,7 +306,7 @@ final class SessionController: ObservableObject {
         guard let recognizer else {
             try await SpeechPipeline.requestPermissions()
             try Task.checkCancellation()
-            let appleSpeech = SpeechPipeline()
+            let appleSpeech = SpeechPipeline(locale: speechLanguage.locale)
             self.appleSpeech = appleSpeech
             appleSpeech.onPartial = { [weak self, weak appleSpeech] text in
                 Task { @MainActor in
@@ -416,6 +419,7 @@ final class SessionController: ObservableObject {
     }
 
     private func show(_ phase: Phase, _ label: String, heard: String, countdown: Int? = nil) {
+        let label = tr(label), heard = tr(heard)
         self.phase = phase
         self.label = label
         self.heard = heard
@@ -423,7 +427,7 @@ final class SessionController: ObservableObject {
     }
 
     private func describe(_ error: Error) -> String {
-        (error as? LocalizedError)?.errorDescription ?? "\(error)"
+        tr((error as? LocalizedError)?.errorDescription ?? "\(error)")
     }
 
     // MARK: - Status

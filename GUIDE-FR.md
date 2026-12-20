@@ -86,10 +86,12 @@ apparaît) et autorise ses notifications. Tu peux débrancher le câble.
 2. Adresse : `http://<nom-du-pc>.<ton-tailnet>.ts.net:8434` (le nom exact est dans l'app Tailscale, onglet Machines) → **Test Connection** → choisis le modèle.
 3. **Voice input** : *Apple Speech* (gratuit, sur l'iPhone). Pas besoin de clé OpenRouter ni Soniox.
 4. Touche **Talk**, autorise le micro, puis **appui long** sur la notification d'appairage du runner → **Allow**.
-5. Dis « Ouvre la calculatrice et calcule 5 fois 5 ».
+5. Dis par exemple « Ouvre les réglages et active le mode avion ».
 
-Parle en anglais pour de meilleurs résultats : le prompt de l'IA est en anglais
-(le français marche aussi, mais moins bien testé).
+Parle en **français** : Stardive écoute dans la langue choisie sous Réglages → Langue
+(français par défaut sur un iPhone en français), l'IA comprend les ordres en français et
+te répond en français. Les commandes rapides marchent aussi : « arrête », « accueil »,
+« descends », « remonte ». L'interface de l'app est traduite.
 
 ## En cas de problème
 
